@@ -218,3 +218,19 @@ test('the bar is today’s quota: on track inside it, near its end, then over it
   expect(at(25)).toMatchObject({ word: 'near today’s quota', tone: 'warning' })
   expect(at(33)).toMatchObject({ word: 'over today’s quota', tone: 'warning' })
 })
+
+test('room to spare before the reset steps the advice up for quality, never into max', async () => {
+  const room = budget(CALM, NOW, { isOver: false, isShort: false, room: 2.2 })
+  expect(room.steps).toBe(-1)
+  const rec = decide(needOf(f({ kind: 'architecture', scope: 'medium' })), 'x', 'haiku', { budget: room, costs: {} })
+  expect(rec).toMatchObject({ model: 'opus', effort: 'high' })
+  expect(rec.notes.join(' ')).toMatch(/One step up for quality, room to spare/)
+  // Already at xhigh it stays there: max waits for a real need.
+  const big = decide(needOf(f({ kind: 'feature', scope: 'large', deepReasoning: true, longRunning: true })), 'x', 'haiku', { budget: room, costs: {} })
+  expect(big.effort).toBe('xhigh')
+  // A full 5-hour window wins over room in the week.
+  const five = [{ kind: 'five_hour', percentUsed: 90, resetsAt: new Date(NOW + H).toISOString() }]
+  expect(budget(five, NOW, { isOver: false, isShort: false, room: 2.2 }).steps).toBe(1)
+  // An ordinary amount left changes nothing.
+  expect(budget(CALM, NOW, { isOver: false, isShort: false, room: 1.1 }).steps).toBe(0)
+})

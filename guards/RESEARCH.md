@@ -113,6 +113,7 @@ third-party reports are marked **[3]** and used only where nothing official exis
 | Fable only for hours-long deep research or open-ended design, or after Opus fell short; long autonomous coding stays on Opus | 1, 2, 3 |
 | A stronger model one effort lower meets the same need (Opus low ≈ Sonnet high) | 11 |
 | Mid-session, change effort rather than model | 15, 16 |
+| With room to spare before the reset, one effort step up (never into max) | 3, 8, 10 |
 | A miss after a turn: "wrong" raises the model, "cut corners" raises effort | 5, 14 |
 | Fable carries a note that it may bill to usage credits | 7 |
 | Cost estimates per option (relative): from 6, 10, 11, 12 | 6, 10–12 |

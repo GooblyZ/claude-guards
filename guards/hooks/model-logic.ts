@@ -233,8 +233,11 @@ export const needOf = (f: Features): Need => {
 export type Reading = { kind: string; percentUsed: number; resetsAt?: string }
 export type Budget = { steps: number; why: string }
 
-/** Where today stands, from the usage side: past its allowance, and whether the week is running short. */
-export type Today = { isOver: boolean; isShort: boolean }
+/**
+ * Where today stands, from the usage side: past its allowance, whether the week is running short,
+ * and how much each day left has against an even day (2 = twice an even day's share).
+ */
+export type Today = { isOver: boolean; isShort: boolean; room?: number }
 
 /**
  * How many steps your limits take the advice down. Only what is certain counts:
@@ -257,6 +260,11 @@ export const budget = (list: Reading[], _now: number, today?: Today): Budget => 
   if (today?.isShort && steps < 2) {
     steps += 1
     why.push('the week is running short')
+  }
+  // What isn't used by the reset is lost: with room to spare and nothing pressing, one step up
+  // for quality (Opus high 95.3% against medium 92.8% [10]).
+  if (steps === 0 && !today?.isOver && today?.room !== undefined && today.room >= 1.6) {
+    return { steps: -1, why: `room to spare: about ${round(today.room * (100 / 7))}% a day left until the reset` }
   }
   return { steps: Math.min(2, steps), why: why.join(', ') }
 }
@@ -308,7 +316,9 @@ export const decide = (need: Need, why: string, source: Rec['source'], c: Contex
 
   // The budget gives up depth first, then a tier, never below Sonnet for work that needs Opus.
   let target = need
-  if (c.budget.steps) {
+  // Room to spare: one more step of effort, never into max, which waits for a real need [3][8].
+  if (c.budget.steps < 0) target = { tier: need.tier, depth: Math.max(need.depth, Math.min(3, need.depth + 1)) }
+  if (c.budget.steps > 0) {
     const depth = Math.max(0, need.depth - c.budget.steps)
     const left = c.budget.steps - (need.depth - depth)
     target = { tier: Math.max(need.tier - left, need.tier >= 3 ? 2 : 1, need.tier - 1), depth }
@@ -316,6 +326,7 @@ export const decide = (need: Need, why: string, source: Rec['source'], c: Contex
   let o = cheapest(target)
   const notes: string[] = []
   if (target !== need && o.cost < cheapest(need).cost) notes.push(`Stepped down to save your limits: ${c.budget.why}.`)
+  if (target !== need && o.cost > cheapest(need).cost) notes.push(`One step up for quality, ${c.budget.why}.`)
 
   // A lighter model mid-conversation re-reads the whole context without the cache,
   // and starts without what the running model has worked out. Past 40k tokens a

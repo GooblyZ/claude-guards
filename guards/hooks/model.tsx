@@ -73,7 +73,8 @@ const weekOf = (list: Reading[]) => list.find(r => r.kind === 'seven_day')?.perc
 async function todayState($: EngineInterface) {
   const m = await read($, meterAtom)
   if (!m?.pace) return undefined
-  return { isOver: m.todayUsed > m.pace.todayBudget, isShort: m.pace.restDaily !== undefined && m.pace.restDaily < 100 / 7 / 2 }
+  const room = m.pace.restDaily !== undefined ? m.pace.restDaily / (100 / 7) : undefined
+  return { isOver: m.todayUsed > m.pace.todayBudget, isShort: room !== undefined && room < 0.5, room }
 }
 
 async function getOutcomes($: EngineInterface) {
