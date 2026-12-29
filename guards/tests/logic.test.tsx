@@ -109,7 +109,7 @@ test('measured per-prompt costs never reorder the options; savings come from the
   const rec = pickFor({ kind: 'feature', risk: 'medium' })
   const a = advise(rec, { model: 'claude-opus-5-5', effort: 'max' }, costs)
   expect(a.text).toBe('Try Sonnet · high')
-  expect(a.extra).toMatch(/Sonnet · high costs about 7× less than Opus · max/)
+  expect(a.extra).toMatch(/Sonnet · high costs about 12× less than Opus · max/)
 })
 
 test('what the week used before counting began goes to today by its share of the window', async () => {

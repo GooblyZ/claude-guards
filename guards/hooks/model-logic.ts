@@ -9,7 +9,8 @@
 // own, measured per turn, once there are enough of them.
 //
 // Every rule cites a finding in RESEARCH.md as [n]: Anthropic's model, effort and
-// cost guidance for the 5.5 generation.
+// cost guidance, checked 2026-12-29 for Opus and Sonnet 5.6, Fable 5.2 and Haiku 5.5.
+// Costs are measured on Opus and Sonnet 5.5: none are published for 5.6 yet.
 
 import type { Cost, Need, Rec } from '../types'
 
@@ -28,7 +29,7 @@ export type Option = { model: string; effort: string; tier: number; depth: numbe
 
 /**
  * Every model and effort, with a starting estimate of what a task costs, in US
- * cents per solved task. Measured by Anthropic where marked; the rest scaled from
+ * cents per task. Measured by Anthropic where marked; the rest scaled from
  * those by token price and marked as estimates. Your measured costs replace them.
  */
 export const OPTIONS: Option[] = [
@@ -39,13 +40,13 @@ export const OPTIONS: Option[] = [
   { model: 'opus', effort: 'low', tier: 3, depth: 0, cost: 11 }, // measured [10]
   { model: 'opus', effort: 'medium', tier: 3, depth: 1, cost: 21 }, // measured [10]
   { model: 'opus', effort: 'high', tier: 3, depth: 2, cost: 29 }, // measured [10]
-  { model: 'opus', effort: 'xhigh', tier: 3, depth: 3, cost: 44 }, // estimate: 1.5x high
-  { model: 'opus', effort: 'max', tier: 3, depth: 4, cost: 72 }, // estimate: 2.5x high
-  { model: 'fable', effort: 'low', tier: 4, depth: 0, cost: 27 }, // estimates: Opus x 2.5, the price ratio [6]
-  { model: 'fable', effort: 'medium', tier: 4, depth: 1, cost: 52 },
-  { model: 'fable', effort: 'high', tier: 4, depth: 2, cost: 72 },
-  { model: 'fable', effort: 'xhigh', tier: 4, depth: 3, cost: 110 },
-  { model: 'fable', effort: 'max', tier: 4, depth: 4, cost: 180 },
+  { model: 'opus', effort: 'xhigh', tier: 3, depth: 3, cost: 74 }, // measured, one run [10]
+  { model: 'opus', effort: 'max', tier: 3, depth: 4, cost: 120 }, // estimate: 1.6x xhigh
+  { model: 'fable', effort: 'low', tier: 4, depth: 0, cost: 37 }, // measured, one run [18]
+  { model: 'fable', effort: 'medium', tier: 4, depth: 1, cost: 70 }, // estimate: between low and high
+  { model: 'fable', effort: 'high', tier: 4, depth: 2, cost: 134 }, // measured, one run [18]
+  { model: 'fable', effort: 'xhigh', tier: 4, depth: 3, cost: 340 }, // estimate: 2.5x high, as on Opus
+  { model: 'fable', effort: 'max', tier: 4, depth: 4, cost: 550 }, // estimate: 1.6x xhigh
 ]
 
 export const family = (model: string) => {
@@ -209,9 +210,10 @@ export const needOf = (f: Features): Need => {
   ) {
     tier = 3
   }
-  // Fable: hours-long deep research or open-ended design, or deep work Opus already fell short on
-  // [1][2][3]. Long autonomous coding stays on Opus, which is built for it [2].
-  const isHours = f.longRunning && f.deepReasoning && (f.kind === 'research' || (f.kind === 'architecture' && f.ambiguity === 'high'))
+  // Fable: hours-long open-ended design, or deep work Opus already fell short on [1][2][3]. Long
+  // autonomous coding stays on Opus, which is built for it [2]; so does deep research, where
+  // Fable 5.2 scored no higher than Opus for 2.9 times the cost [13].
+  const isHours = f.longRunning && f.deepReasoning && f.kind === 'architecture' && f.ambiguity === 'high'
   if (isHours || (f.deepReasoning && f.priorFailures && (f.kind === 'architecture' || isLarge))) tier = 4
 
   // Depth: medium for day-to-day work with a clear scope [8][9]; low for quick exchanges and
@@ -223,8 +225,8 @@ export const needOf = (f: Features): Need => {
   if ((f.kind === 'bugfix' && f.scope !== 'tiny') || f.risk !== 'low' || f.ambiguity === 'high' || f.deepReasoning) depth = Math.max(depth, 2)
   if (f.longRunning) depth = Math.max(depth, 3)
   if (f.deepReasoning && f.priorFailures && (f.longRunning || isLarge || f.kind === 'architecture')) depth = 4
-  // Deep research on Fable gained nothing from effort: 66% at low, 65% at high [13].
-  if (tier === 4 && f.kind === 'research') depth = 0
+  // Research stops at high: the highest level with a measured gain on it [13].
+  if (f.kind === 'research') depth = Math.min(depth, 2)
   return { tier, depth }
 }
 

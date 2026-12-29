@@ -38,7 +38,8 @@ const CASES: [string, Partial<Features>, string][] = [
   ['why is this test flaky? it passes locally', { kind: 'bugfix', ambiguity: 'high', deepReasoning: true }, 'opus·high'],
   ['harden the login against session fixation', { kind: 'bugfix', risk: 'high' }, 'opus·high'],
   ['build the whole game: physics, AI, multiplayer', { kind: 'feature', scope: 'large', ambiguity: 'medium', deepReasoning: true, longRunning: true }, 'opus·xhigh'],
-  ['research the market, sources to a finished report', { kind: 'research', scope: 'large', ambiguity: 'medium', deepReasoning: true, longRunning: true }, 'fable·low'],
+  ['research the market, sources to a finished report', { kind: 'research', scope: 'large', ambiguity: 'medium', deepReasoning: true, longRunning: true }, 'opus·high'],
+  ['that research missed the point twice, dig deeper', { kind: 'research', scope: 'large', ambiguity: 'medium', deepReasoning: true, longRunning: true, priorFailures: true }, 'fable·high'],
   ['redesign the platform from a vague brief, over days', { kind: 'architecture', scope: 'large', ambiguity: 'high', deepReasoning: true, longRunning: true }, 'fable·xhigh'],
 ]
 
