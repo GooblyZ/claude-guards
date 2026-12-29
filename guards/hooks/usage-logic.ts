@@ -70,6 +70,24 @@ export const addToDay = (days: Record<string, Day>, now: number, delta: number) 
 }
 
 /**
+ * Count a weekly delta since the last reading. When the week was first seen after its first day,
+ * or nothing was read for over a day, the use happened somewhere in between: it is spread over
+ * those days by time, an estimate, rather than put on today.
+ */
+export const addSince = (days: Record<string, Day>, now: number, delta: number, last: Window | undefined, week: Window, readAt?: number) => {
+  const from = isNewWeek(last, week) ? week.resetsAt! - WEEK : readAt !== undefined && now - readAt > DAY ? readAt : now
+  if (from >= startOfDay(now)) return addToDay(days, now, delta)
+  let next = days
+  for (let end = now; end > from; ) {
+    // A moment before `end` falls in the day being filled, whatever its length.
+    const start = Math.max(from, startOfDay(end - 1))
+    next = addToDay(next, end - 1, (delta * (end - start)) / (now - from))
+    end = start
+  }
+  return next
+}
+
+/**
  * What the week used before counting began, given to today by the share of
  * the window's time so far that falls today: a week that reset last night has
  * spent most of its points today. Never lowers what today has counted.
@@ -130,7 +148,7 @@ export const pace = (week: Window, todayUsed: number, now: number): Pace | undef
   // What's left of the limit, spread over the time left until the reset.
   const daysLeft = (week.resetsAt - now) / DAY
   const restDaily = daysLeft >= 0.25 ? Math.max(0, 100 - week.pct) / daysLeft : undefined
-  return { expected, projected, todayBudget, todayUsual, carry, restDaily }
+  return { expected, projected, todayBudget, todayUsual, carry, restDaily, isLastDay: week.resetsAt > now && week.resetsAt <= dayEnd }
 }
 
 /**
@@ -141,6 +159,11 @@ export const pace = (week: Window, todayUsed: number, now: number): Pace | undef
 export const todayVerdict = (m: Meter): Verdict => {
   const p = m.pace
   if (!p || !m.week) return { word: '', tone: 'success' }
+  // The week's last day has no days ahead to save for: only the limit itself counts.
+  if (p.isLastDay) {
+    if (m.week.pct >= 100) return { word: 'used up', tone: 'error' }
+    return m.week.pct >= 90 ? { word: 'nearly used up', tone: 'warning' } : { word: 'free to use', tone: 'success' }
+  }
   if (p.restDaily !== undefined && p.restDaily < SHARE / 2) {
     return { word: 'week running short', tone: 'error', extra: `The days left have about ${pct(p.restDaily)} each.` }
   }
@@ -179,6 +202,11 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 export const round = (n: number) => (n >= 10 ? Math.round(n) : round1(n))
 
 export const pct = (n: number) => `${round(n)}%`
+
+export const clockTime = (ms: number) => {
+  const d = new Date(ms)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 

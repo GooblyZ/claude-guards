@@ -11,6 +11,8 @@ export type Pace = {
   projected?: number
   /** Today's allowance: an even day (100 / 7) plus what earlier days left, or less what they overdrew. Tracked, not a cap. */
   todayBudget: number
+  /** The week resets before the day ends: all that's left of it is today's. */
+  isLastDay: boolean
   /** Where today would be by now on an even pace, the carry included. */
   todayUsual: number
   /** What earlier days left (+) or overdrew (−) against an even week. */

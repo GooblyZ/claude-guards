@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { advise, budget, decide, missOf, outcomeKey, withPrevious, needOf, parseFeatures, type Features } from '../hooks/model-logic'
-import { SHARE, addToDay, healDays, foldSession, newSession, pace, todayVerdict, verdict, weekDelta, seedToday } from '../hooks/usage-logic'
+import { SHARE, addSince, addToDay, healDays, foldSession, newSession, pace, todayVerdict, verdict, weekDelta, seedToday } from '../hooks/usage-logic'
 
 const NOW = Date.parse('2026-10-28T12:00:00')
 const H = 3_600_000
@@ -206,6 +206,23 @@ test('the days of a week never add up to more than the week; today gives back th
   // The 24th is before this week began; the 27th and today count: 12.8 + 32 = 44.8 against 29.
   expect(healDays(days, week, NOW)['2026-10-28']?.used).toBe(16.2)
   expect(healDays({ '2026-10-28': { used: 5 } }, week, NOW)['2026-10-28']?.used).toBe(5)
+})
+
+test('use from before the first reading of a week, or a gap of days, is spread over those days', async () => {
+  // Wednesday noon; the week began Sunday noon and is first seen now, at 30%: 12 of its 72 hours are today.
+  const week = { pct: 30, resetsAt: NOW + 4 * D }
+  const old = { pct: 80, resetsAt: NOW - 3 * D }
+  expect(addSince({}, NOW, 30, old, week, NOW - 5 * D)).toEqual({
+    '2026-10-25': { used: 5 },
+    '2026-10-26': { used: 10 },
+    '2026-10-27': { used: 10 },
+    '2026-10-28': { used: 5 },
+  })
+  // The same week, last read two days ago: a quarter of the use is today's.
+  expect(addSince({}, NOW, 8, { pct: 22, resetsAt: NOW + 4 * D }, week, NOW - 2 * D)['2026-10-28']?.used).toBe(2)
+  // Read yesterday evening, or no time stored: today's, as counted all along.
+  expect(addSince({}, NOW, 8, { pct: 22, resetsAt: NOW + 4 * D }, week, NOW - 16 * H)).toEqual({ '2026-10-28': { used: 8 } })
+  expect(addSince({}, NOW, 8, { pct: 22, resetsAt: NOW + 4 * D }, week)).toEqual({ '2026-10-28': { used: 8 } })
 })
 
 test('the bar is today’s quota: on track inside it, near its end, then over it', async () => {

@@ -30,7 +30,7 @@ export const lastAtom = atom({ plugin: 'guards', key: 'last' } as const, null, {
 export const actualAtom = atom({ plugin: 'guards', key: 'actual' } as const, null, { shape: 'actual-1' })
 const enabledAtom = atom({ plugin: 'guards', key: 'isEnabled' } as const, true)
 // The usage side's meter, read here for today's state: the same value, declared again in this file.
-const meterAtom = atom({ plugin: 'guards', key: 'meter' } as const, null, { shape: 'meter-3' })
+const meterAtom = atom({ plugin: 'guards', key: 'meter' } as const, null, { shape: 'meter-4' })
 export const modelOnAtom = atom({ plugin: 'guards', key: 'modelOn' } as const, true)
 export const smartAtom = atom({ plugin: 'guards', key: 'isSmart' } as const, true)
 export const checkingAtom = atom({ plugin: 'guards', key: 'isChecking' } as const, false)

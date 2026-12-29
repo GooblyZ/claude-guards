@@ -181,6 +181,22 @@ test('the line under the row says where today stands with the days before it', a
   await ui.unmount()
 })
 
+test('on the day the week resets, the row says what is left until then', async ($, on) => {
+  // The week resets tonight at 22:00, at 56%, all of it counted on today.
+  const resetsAt = NOW + 10 * H
+  engine(on, undefined, undefined, { days: { '2026-10-28': { used: 56 } }, lastWeek: { pct: 56, resetsAt }, seeded: true }, [
+    { kind: 'seven_day', percentUsed: 56, resetsAt: new Date(resetsAt).toISOString() },
+  ])
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await has(ui, /^Week 56%$/)).toBe(true)
+  expect(await has(ui, /free to use/)).toBe(true)
+  expect(await has(ui, /^44% of the weekly limit left until it resets today at 22:00\.$/)).toBe(true)
+  expect(await has(ui, /^What isn’t used by then is lost\.$/)).toBe(true)
+  expect(await has(ui, /saved from earlier days/)).toBe(false)
+  await ui.unmount()
+})
+
 test('a switch in the desktop menu shows within two seconds, with no keystroke', async ($, on) => {
   const clock = engine(on, '{"kind":"architecture","scope":"medium","ambiguity":"low","risk":"low","topic":"related","why":"data model design"}')
   // The desktop app's state file for this session, which its menu writes.

@@ -20,6 +20,10 @@ The `✕` hides the block in the current chat alone; `/guards show` brings it ba
   under half an even day each.
 - **Below the row:** the week against an even split by now, and what the time
   left has per day.
+- **On the day the week resets** it shows the week instead: how much is left and
+  when it resets.
+- Use from before the first reading of a week, or across a gap of over a day, is
+  spread over the days in between by time: an estimate.
 - `/usage-guard` opens a pane with the week, today and the last 14 days.
 
 No tokens: every figure is Anthropic's own reading, in 0.1% steps.

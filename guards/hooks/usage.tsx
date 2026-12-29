@@ -3,7 +3,8 @@ import type { Args, EngineInterface, Register } from 'claude-code'
 
 import type { Day, GuardRow, Window } from '../types'
 import {
-  addToDay,
+  addSince,
+  clockTime,
   SHARE,
   seedToday,
   bar,
@@ -26,7 +27,7 @@ import {
 
 const PANE = 'guards-usage'
 
-export const meterAtom = atom({ plugin: 'guards', key: 'meter' } as const, null, { shape: 'meter-3' })
+export const meterAtom = atom({ plugin: 'guards', key: 'meter' } as const, null, { shape: 'meter-4' })
 const sessionAtom = atom({ plugin: 'guards', key: 'session' } as const, null, { shape: 'sess-2' })
 export const usageOnAtom = atom({ plugin: 'guards', key: 'usageOn' } as const, true)
 
@@ -65,11 +66,15 @@ function measure($: EngineInterface, fresh?: Reading[]) {
         }
         const last = (await $.store.get('lastWeek')) as Window | undefined
         const delta = weekDelta(last, w)
-        if (delta > 0) days = addToDay(days, now, delta)
+        const readAt = (await $.store.get('readAt')) as number | undefined
+        if (delta > 0) days = addSince(days, now, delta, last, w, readAt)
         days = healDays(days, w, now)
         await $.store.set('days', days)
         // Keep the newest figure: an older one from another chat never replaces it.
-        if (!last || isNewWeek(last, w) || w.pct >= last.pct) await $.store.set('lastWeek', w)
+        if (!last || isNewWeek(last, w) || w.pct >= last.pct) {
+          await $.store.set('lastWeek', w)
+          await $.store.set('readAt', now)
+        }
       }
     }
     // Before this session's first reply there are no readings yet: the last one stored stands in,
@@ -127,6 +132,21 @@ export async function usageRow($: EngineInterface): Promise<GuardRow> {
   if (!m?.week || !m.pace) return { ...row, note: 'shows after the first reply' }
   const v = todayVerdict(m)
   const p = m.pace
+  const five = m.five && m.five.pct >= 70 ? `5h ${pct(m.five.pct)}` : ''
+  // The week's last day: what's left of it until the reset, with no quota arithmetic.
+  if (p.isLastDay) {
+    const at = clockTime(m.week.resetsAt!)
+    const left = Math.max(0, 100 - m.week.pct)
+    return {
+      ...row,
+      text: `Week ${pct(m.week.pct)}`,
+      tone: v.tone,
+      note: [v.word, five].filter(Boolean).join(' · '),
+      extra: left > 0.05 ? `${pct(left)} of the weekly limit left until it resets today at ${at}. What isn’t used by then is lost.` : `The weekly limit resets today at ${at}.`,
+      brief: `Week ${pct(m.week.pct)}`,
+      bar: { used: m.week.pct, cap: 100, tone: v.tone },
+    }
+  }
   // 100% is today's allowance, carry from earlier days included; the math stays in one short line.
   const ofToday = p.todayBudget > 0.05 ? (m.todayUsed / p.todayBudget) * 100 : undefined
   // One sentence on where today stands with the days before it, in shares of the weekly limit.
@@ -145,7 +165,7 @@ export async function usageRow($: EngineInterface): Promise<GuardRow> {
     ...row,
     text,
     tone: v.tone,
-    note: `${[v.word, m.five && m.five.pct >= 70 ? `5h ${pct(m.five.pct)}` : ''].filter(Boolean).join(' · ')} (week ${pct(m.week.pct)})`,
+    note: `${[v.word, five].filter(Boolean).join(' · ')} (week ${pct(m.week.pct)})`,
     extra: [v.tone === 'error' ? v.extra : '', situation].filter(Boolean).join(' '),
     brief: text,
     // Today's quota alone, empty to full: no second mark to read against.
